@@ -610,6 +610,43 @@ ExtractionOptions ExtractJob::extractionOptions() const
     return m_options;
 }
 
+void ExtractJob::onFinished(bool result)
+{
+    qCDebug(ARK_LOG) << "ExtractJob::onFinished result:" << result << "archive exists:" << (archive() != nullptr)
+                     << "isSingleFolder:" << (archive() ? archive()->isSingleFolder() : false);
+    if (result && archive() && archive()->isSingleFolder()) {
+        const QString subfolderName = archive()->subfolderName();
+        QDir destDir(m_destinationDir);
+        const QString extractedSubfolderPath = destDir.filePath(subfolderName);
+
+        qCDebug(ARK_LOG) << "destDirName:" << destDir.dirName() << "subfolderName:" << subfolderName
+                         << "extractedSubfolderPath exists:" << QDir(extractedSubfolderPath).exists();
+
+        if (destDir.dirName() != subfolderName && QDir(extractedSubfolderPath).exists()) {
+            qCDebug(ARK_LOG) << "Single-folder archive extracted to custom subfolder. Flattening" << extractedSubfolderPath << "into" << m_destinationDir;
+
+            QDir extractedDir(extractedSubfolderPath);
+            const QStringList entries = extractedDir.entryList(QDir::AllEntries | QDir::NoDotAndDotDot);
+
+            bool moveSuccess = true;
+            for (const QString &entry : entries) {
+                const QString src = extractedDir.filePath(entry);
+                const QString dst = destDir.filePath(entry);
+                if (!QFile::rename(src, dst)) {
+                    qCWarning(ARK_LOG) << "Failed to move" << src << "to" << dst;
+                    moveSuccess = false;
+                }
+            }
+
+            if (moveSuccess) {
+                destDir.rmdir(subfolderName);
+            }
+        }
+    }
+
+    Job::onFinished(result);
+}
+
 TempExtractJob::TempExtractJob(Archive::Entry *entry, bool passwordProtectedHint, ReadOnlyArchiveInterface *interface)
     : Job(interface)
     , m_entry(entry)

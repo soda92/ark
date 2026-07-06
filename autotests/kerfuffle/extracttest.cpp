@@ -33,6 +33,7 @@ private Q_SLOTS:
     void testExtraction();
     void testPreservePermissions_data();
     void testPreservePermissions();
+    void testExtractToCustomSubfolder();
 
 private:
     PluginManager m_pluginManager;
@@ -553,6 +554,53 @@ void ExtractTest::testPreservePermissions()
     // On Linux we get also the XXXUser flags which are ignored by KIO::convertPermissions(),
     // so we need to remove them before the comparison with the expected permissions.
     QCOMPARE(file.permissions() & expectedQtPermissions, expectedQtPermissions);
+
+    loadJob->deleteLater();
+    extractionJob->deleteLater();
+    archive->deleteLater();
+}
+
+void ExtractTest::testExtractToCustomSubfolder()
+{
+    QString archivePath = QFINDTESTDATA("data/one_toplevel_folder.zip");
+    auto loadJob = Archive::load(archivePath, this);
+    QVERIFY(loadJob);
+    loadJob->setAutoDelete(false);
+
+    TestHelper::startAndWaitForResult(loadJob);
+    auto archive = loadJob->archive();
+    QVERIFY(archive);
+
+    if (!archive->isValid()) {
+        QSKIP("Could not find a plugin to handle the archive. Skipping test.", SkipSingle);
+    }
+
+    QVERIFY(archive->isSingleFolder());
+    QCOMPARE(archive->subfolderName(), QStringLiteral("A"));
+
+    QTemporaryDir destDir;
+    QVERIFY(destDir.isValid());
+
+    // Extract to destDir/my_custom_subfolder
+    QString customSubfolder = QDir(destDir.path()).filePath(QStringLiteral("my_custom_subfolder"));
+    QDir().mkdir(customSubfolder);
+
+    auto extractionJob = archive->extractFiles({}, customSubfolder);
+    QVERIFY(extractionJob);
+    extractionJob->setAutoDelete(false);
+    TestHelper::startAndWaitForResult(extractionJob);
+
+    // Verify that the files were extracted directly into customSubfolder,
+    // and the original top-level folder 'A' was flattened/renamed.
+    QDir dir(customSubfolder);
+    QVERIFY(dir.exists());
+    // The top-level folder 'A' should NOT exist under customSubfolder now.
+    QVERIFY(!dir.exists(QStringLiteral("A")));
+
+    // The files that were inside 'A' should now be directly inside customSubfolder.
+    // one_toplevel_folder.zip contains e.g. 'A/test2.txt' and 'A/B/test1.txt'.
+    QVERIFY(dir.exists(QStringLiteral("test2.txt")));
+    QVERIFY(dir.exists(QStringLiteral("B/test1.txt")));
 
     loadJob->deleteLater();
     extractionJob->deleteLater();

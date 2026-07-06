@@ -27,6 +27,11 @@ ecm_add_test(
     LINK_LIBRARIES kerfuffle Qt::Test KF6::KIOFileWidgets
 )
 
+ecm_add_test(
+    extractiondialogtest.cpp
+    LINK_LIBRARIES kerfuffle Qt::Test KF6::KIOFileWidgets
+)
+
 ecm_add_tests(
     jobstest.cpp
     LINK_LIBRARIES jsoninterface Qt::Test

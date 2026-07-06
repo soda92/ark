@@ -216,6 +216,9 @@ public:
 public Q_SLOTS:
     void doWork() override;
 
+protected:
+    void onFinished(bool result) override;
+
 private:
     QList<Archive::Entry *> m_entries;
     QString m_destinationDir;

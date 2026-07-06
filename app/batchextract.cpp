@@ -279,7 +279,7 @@ bool BatchExtract::showExtractDialog()
     if (dialog.data()->exec()) {
         destinationDirectory = dialog.data()->destinationDirectory();
         if (destinationDirectory.isLocalFile()) {
-            setAutoSubfolder(false && dialog.data()->autoSubfolders());
+            setAutoSubfolder(dialog.data()->autoSubfolders());
             setDestinationFolder(destinationDirectory.toLocalFile());
             setOpenDestinationAfterExtraction(dialog.data()->openDestinationAfterExtraction());
             setPreservePaths(dialog.data()->preservePaths());

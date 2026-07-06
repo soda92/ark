@@ -125,7 +125,7 @@ void ExtractionDialog::slotAccepted()
                                                xi18nc("@info", "<filename>%1</filename> already exists, but is not a folder.", subfolder()));
                     return;
                 }
-            } else if (!m_extractSingleFolder && !QDir().mkdir(pathWithSubfolder)) {
+            } else if (extract && !QDir().mkdir(pathWithSubfolder)) {
                 KMessageBox::detailedError(this,
                                            xi18nc("@info", "The folder <filename>%1</filename> could not be created.", subfolder()),
                                            i18n("Please check your permissions to create it."));
